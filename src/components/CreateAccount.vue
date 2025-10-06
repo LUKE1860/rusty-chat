@@ -1,42 +1,43 @@
 <script setup lang="ts">
-import { BButton, BField, BSelect, BStepItem, BSteps, BSwitch,BDatepicker} from "buefy";
+import {BField, BSelect, BSteps,BDatepicker} from "buefy";
 import { useForm } from 'vee-validate';
-import * as yup from 'yup';
-import {defineRule} from "vee-validate";
 import { invoke } from "@tauri-apps/api/core";
-import {ErrorMessage} from 'vee-validate';
-import {watch,ref} from 'vue';
+import {watch,ref,computed} from 'vue';
+const isName=ref(false);
+const full_name=computed<boolean>(()=>{
+    return isName.value;
+})
 const isError=ref(false);
 const isFull=ref(false);
-const full_value=isFull.value;
-const value=isError.value;
-//events are tagged with @
-//Defines a rule which checks for if email or nickname is still in database
-function stringToBoolean(str: string): boolean {
-    return str.toLowerCase() === 'true';
-}
-defineRule('required',async (fields:string|undefined,[ty_fields]:string )=> {
-    const corrected_fields=fields ?? "";
-        const field_validity=await invoke("check_creation_fields",{field:corrected_fields,flag:ty_fields});
-        if (stringToBoolean(field_validity)){
-            return true;
-        }
-        else{
-            return field_validity;
-        }
+const full_value=computed<boolean>(()=>{
+return isFull.value;
+});
+const value=computed<boolean>(()=>{
+return isError.value;
+});
+const isDate=ref(false);
+const date_value=computed<boolean>(()=>{
+    return isDate.value;
+})
+const isCountry=ref(false);
+const country_value=computed<boolean>(()=>{
+    return isCountry.value;
+})
+const isPassword=ref(false);
+const password_value=computed<boolean>(()=>{
+    return isPassword.value;
+})
+const isUserEmpty=ref(false);
+const isUserinDatabase=ref(false);
+const empty_user_value=computed<boolean>(()=>{
+    return isUserEmpty.value;
+})
+const database_user_value=computed<boolean>(()=>{
+    return isUserinDatabase.value;
+})
 
-}
-);
-const scheme={
-    name:'required:name',
-    date:'required:date',
-    country:'required:country',
-    user: 'required:username',
-    email:'required:email',
-    password:'required:password',
-}
+
 const {defineField}=useForm({
-    validationSchema:scheme,
 });
 //DefineFields needed for  rules, validateOnModelUpdate and validateOnChange are disabled because they cause the function to run two times
 const [name,nameAttrs]=defineField('name',{
@@ -53,7 +54,7 @@ const [country,countryAttrs]=defineField('country',{
 });
 const [user,userAttrs] = defineField('user',{
     validateOnModelUpdate:false,
-    validateOnChange:false,
+    validateOnChange:true,
 });
 const[email,emailAttrs]=defineField('email',{
     validateOnModelUpdate:false,
@@ -63,19 +64,86 @@ const [password,passwordAttrs]=defineField('password',{
     validateOnModelUpdate:false,
     validateOnChange:false,
 });
-//with every watch invoke the function
+//watch for field validation
+watch(name, async (newName:string|undefined)=>{
+const corrected_name:string=newName ?? "";
+const check_name:string=await invoke("check_name_validity",{name:corrected_name});
+switch (check_name){
+    case "Field is valid":{
+        isName.value=false;
+        break;
+    }
+    case "Fill the field":{
+        isName.value=true;
+        break;
+    }
+    default:{
+        break;
+    }
+}
+})
+watch(user,async (newUser:string|undefined)=>{
+const corrected_user=newUser ?? "";
+console.log(corrected_user);
+const check_user:string=await invoke("check_user_validity",{user:corrected_user});
+console.log(check_user);
+switch (check_user){
+    case "Fill the field":{
+        isUserinDatabase.value=false;
+        isUserEmpty.value=true;
+        break;
+    }
+    case "This username is not in use":{
+        isUserEmpty.value=false;
+        isUserinDatabase.value=false;
+        break;
+    }
+    case "This username is already in use":{
+        isUserEmpty.value=false;
+        isUserinDatabase.value=true;
+        break;
+    }
+}
+})
 watch(email,async(newEmail:string|undefined)=>{
 const corrected_email:string=newEmail ?? "";
-const check_email=await invoke("check_email_validity",{email:corrected_email});
-if (check_email == "Fill the fields"){
-isError.value=true;
+console.log("Yeah i worked after clearing");
+const check_email:string=await invoke("check_email_validity",{email:corrected_email});
+switch (check_email){
+    case "Fill the field":{
+        console.log("Hello")
+        isError.value=true;
+        isFull.value=false;
+        break;
+    }
+    case "This email is not in use":{
+        console.log("No")
+        isFull.value=false;
+        isError.value=false;
+        break;
+    }
+    case "This email is already in use":{
+        isError.value=false;
+        isFull.value=true;
+        break;
+    }
+    default:{
+        break;
+    }
 }
-else if(check_email == "This email is not in use"){
-isError.value=false;
-}
-//Create new message
-else if (check_email== "This email is in use"){
-
+})
+watch(password, async (newPassword:string|undefined)=>{
+const corrected_password=newPassword ?? "";
+const checked_password=await invoke("check_password_validation",{password:corrected_password});
+switch (checked_password){
+    case "Field is valid":{
+        isPassword.value=false;
+        break;
+    }
+    case "Fill the field":{
+        isPassword.value=true;
+        break;
+    }
 }
 })
 
@@ -89,6 +157,8 @@ else if (check_email== "This email is in use"){
             <b-step-item step="1" label="Personal Info" :clickable="true" :animated="true">          
 <b-field 
      label="Name"
+     type="is-info"
+    :message="full_name ? 'Fill the name field':''"
    >
    <b-input
    type="text"
@@ -99,7 +169,9 @@ else if (check_email== "This email is in use"){
 </b-input>
 </b-field>
    <!--Switch the icon of calendar-->
-   <b-field label="Date of birth">
+   <b-field label="Date of birth" type="is-info" 
+   :message="date_value ? 'Fill the  date field':''"
+    >
             <b-datepicker
                 v-model="date"
                 v-bind="dateAttrs"
@@ -108,7 +180,8 @@ else if (check_email== "This email is in use"){
 
             </b-datepicker>
         </b-field>
-        <b-field label="Country">
+        <b-field label="Country" type="is-info" :message="country_value ? 'Fill the country field':''"
+        >
             <b-select placeholder="Choose a country" v-model="country" v-bind="countryAttrs" required>
                 <option
                     v-for="name in countries"
@@ -121,20 +194,23 @@ else if (check_email== "This email is in use"){
             <b-step-item step="2" label="Account" :clickable="true" :animated="true">
                 <b-field
             label="Username"
+            type="is-info"
+            :message="[
+                     empty_user_value  ? 'Fill the user field' : '',                        
+                    database_user_value ? 'User is alredy registered':'',
+                    ]"
             >
             <b-input v-model="user" 
-            maxlength="30"
             v-bind="userAttrs"
             >
         </b-input>
     </b-field>
                 <b-field 
                     label="E-mail"
-                    :type="{'is-danger':value,'is-danger':full_value}"
+                    type="is-info"
                     :message="[
-                    { 'Fill the email field':value,
-                      'The email is already in database':full_value,                            
-                    },
+                    value ? 'Fill the email field':'',                        
+                    full_value ? 'Email is alredy registered':'',
                     ]"
                 >
                     <b-input
@@ -149,6 +225,10 @@ else if (check_email== "This email is in use"){
                 </b-field>
                 <b-field 
                     label="Password"
+                    type="is-info"
+                    :message="[
+                    password_value ? 'Fill the password field':'',                        
+                ]"
                 >
                     <b-input
                     type="text"
@@ -181,7 +261,6 @@ export default defineComponent({
         BDatepicker,
     },
         data() {
-            const today = new Date();
             return {
                 error:null,
                 name:new String(),
@@ -190,17 +269,29 @@ export default defineComponent({
                 email:new String(),
                 country:new String(),
                 password:new String(),
-                hasError:true,
-                value:undefined,
             }
         },
     methods:{
-    async submit_creation(username:string,password:string,email:string|undefined,birthday:Date,country:string,name:string|undefined){
-        const corrected_name:string=name ?? "";
+        //do corrections
+    async submit_creation(username:string|undefined,password:string|undefined,email:string|undefined,birthday:Date|null,country:string|undefined,name:string|undefined){
+        const corrected_username=username ?? "";
+        const corrected_password=password ?? "";
         const corrected_email:string=email ?? "";
-        await invoke("verify_data",{password:password,birthday:birthday.toString(),country:country,name:corrected_name}).then(async (_:any)=>{
+        const corrected_birthday:Date=birthday ?? new Date("");
+        const corrected_country=country ?? "";
+        const corrected_name:string=name ?? "";
+        if (corrected_birthday.toString().length == 0){
+            isDate.value=true;
+        }
+        else if (corrected_country.length == 0){
+            isCountry.value=true;
+        }
+        await invoke("verify_data",{password: corrected_password,birthday:corrected_birthday.toString(),country:corrected_country,name:corrected_name}).then(async (_:any)=>{
+            isDate.value=false;
+            isCountry.value=false;
             await invoke("if_verified",{email:corrected_email,username:username}).then(async (_:any)=>{
-            await invoke("create_new_account",{username:username,password:password,email:corrected_email,birthday:birthday.toString(),country:country,name:corrected_name});
+            await invoke("create_new_account",{username:corrected_username,password:corrected_password,email:corrected_email,birthday:corrected_birthday.toString(),country:corrected_country,name:corrected_name});
+            this.$router.push("/")
         }).catch((error)=>{
             this.$buefy.dialog.alert(error.toString());
         });

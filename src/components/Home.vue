@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Login from './Login.Vue';
+import Login from './Login.vue';
 </script>
 <template>
 <div class="main">

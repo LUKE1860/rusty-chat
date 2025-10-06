@@ -1,4 +1,4 @@
-import Vue from "vue";
+//@ts-nocheck
 import { createApp } from "vue";
 import App from "./App.vue";
 import Buefy from 'buefy';
