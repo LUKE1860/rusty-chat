@@ -90,13 +90,15 @@ watch(name, async (newName:string|undefined)=>{
 const corrected_name:string=newName ?? "";
 //we check through rust function from the backend if the field is valid or not, the return type is string
 const check_name:string=await invoke("check_name_validity",{name:corrected_name});
-//we  use switch to check what string was returned from the function and change values of validation fields
+//we use switch to check what string was returned from the function and change values of validation fields
 switch (check_name){
     case "Field is valid":{
+        //if its valid we turn off the message corresponding to the field
         isNameFilled.value=false;
         break;
     }
     case "Fill the field":{
+        //if its invalid we turn on the message corresponding to the field
         isNameFilled.value=true;
         break;
     }
@@ -104,6 +106,24 @@ switch (check_name){
         break;
     }
 }
+})
+//watch for when date changes value
+//this function will be changed because the state of this field is tricky
+watch(date,(newDate:Date|null)=>{
+const corrected_date=newDate ?? new Date("");
+if (corrected_date.toString().length == 0){
+isDateFilled.value=true;
+}
+isDateFilled.value=false;
+})
+//watch for when country changes value
+//this function will be changed because the state of this field is tricky
+watch(country,(newCountry:string|undefined)=>{
+const corrected_country=newCountry ?? "";
+if (corrected_country.length == 0){
+isCountryFilled.value=true;
+}
+isCountryFilled.value=false;
 })
 //watch for when user changes value
 watch(user,async (newUser:string|undefined)=>{
@@ -114,16 +134,19 @@ const check_user:string=await invoke("check_user_validity",{user:corrected_user}
 //we  use switch to check what string was returned from the function and change values of validation fields
 switch (check_user){
     case "Fill the field":{
+        //if its invalid we turn off the message for registered user and we turn on the message if the field is empty
         isUserRegistered.value=false;
         isUserFilled.value=true;
         break;
     }
     case "This username is not in use":{
+        //we turn off both of the messages because the result is valid
         isUserFilled.value=false;
         isUserRegistered.value=false;
         break;
     }
     case "This username is already in use":{
+        //we turn off message if the field is empty and turn on the message about the username already being in use
         isUserFilled.value=false;
         isUserRegistered.value=true;
         break;
@@ -136,21 +159,24 @@ watch(email,async(newEmail:string|undefined)=>{
 const corrected_email:string=newEmail ?? "";
 //we check through rust function from the backend if the field is valid or not, the return type is string
 const check_email:string=await invoke("check_email_validity",{email:corrected_email});
-//we  use switch to check what string was returned from the function and change values of validation fields
+//we use switch to check what string was returned from the function and change values of validation fields
 switch (check_email){
     case "Fill the field":{
+        //we turn on the message if it's empty and turn off the message tied to email being already registered
         isEmailFilled.value=true;
         isEmailRegistered.value=false;
         break;
     }
     case "This email is not in use":{
+        //we turn off both of the messages because the field is valid
         isEmailRegistered.value=false;
         isEmailFilled.value=false;
         break;
     }
     case "This email is already in use":{
-        isEmailRegistered.value=false;
-        isEmailFilled.value=true;
+        // we turn on message tied to registered email in the database and turn off the message tied to empty field
+        isEmailRegistered.value=true;
+        isEmailFilled.value=false;
         break;
     }
     default:{
@@ -167,10 +193,12 @@ const checked_password=await invoke("check_password_validation",{password:correc
 //we  use switch to check what string was returned from the function and change values of validation fields
 switch (checked_password){
     case "Field is valid":{
+        //we turn off the message tied to empty field
         isPasswordFilled.value=false;
         break;
     }
     case "Fill the field":{
+        //we turn on the message tied to empty field
         isPasswordFilled.value=true;
         break;
     }
@@ -179,111 +207,144 @@ switch (checked_password){
 </script>
 <template>
 <section>
+<!--Main div class-->
 <div class="main">
-
-        <b-steps :vertical="false" >
-            <b-step-item step="1" label="Personal Info" :clickable="true" :animated="true">          
+<!---->
+<b-steps :vertical="false" >
+<b-step-item step="1" label="Personal Info" :clickable="true" :animated="true">
+<!--Buefy Field tied to validation of name field-->
 <b-field 
      label="Name"
      type="is-info"
     :message="name_filled ? 'Fill the name field':''"
    >
-   <b-input
-   type="text"
-   v-model="name"
-   v-bind="nameAttrs"
-   placeholder="Name"
-   >
+<!--Buefy Input of name-->
+<b-input
+    type="text"
+    v-model="name"
+    v-bind="nameAttrs"
+    placeholder="Name"
+>
 </b-input>
 </b-field>
-   <!--Switch the icon of calendar-->
-   <b-field label="Date of birth" type="is-info" 
-   :message="date_filled ? 'Fill the  date field':''"
-    >
-            <b-datepicker
-                v-model="date"
-                v-bind="dateAttrs"
-                placeholder="Choose the date of birth"
-            >
-
-            </b-datepicker>
-        </b-field>
-        <b-field label="Country" type="is-info" :message="country_value ? 'Fill the country field':''"
-        >
-            <b-select placeholder="Choose a country" v-model="country" v-bind="countryAttrs" required>
-                <option
-                    v-for="name in countries"
-                >
-                    {{name.name}} {{name.code}}
-                </option>
-            </b-select>
-        </b-field>
-            </b-step-item>
-            <b-step-item step="2" label="Account" :clickable="true" :animated="true">
-                <b-field
-            label="Username"
-            type="is-info"
-            :message="[
-                     user_filled  ? 'Fill the user field' : '',                        
-                     user_registered ? 'User is alredy registered':'',
-                    ]"
-            >
-            <b-input v-model="user" 
-            v-bind="userAttrs"
-            >
-        </b-input>
-    </b-field>
-                <b-field 
-                    label="E-mail"
-                    type="is-info"
-                    :message="[
-                    email_filled ? 'Fill the email field':'',                        
-                    email_registered ? 'Email is alredy registered':'',
-                    ]"
-                >
-                    <b-input
-                    type="mail"
-                    v-model="email"
-                    v-bind="emailAttrs"
-                    placeholder="E-mail"
-
-                    >
-                    </b-input>
-                    
-                </b-field>
-                <b-field 
-                    label="Password"
-                    type="is-info"
-                    :message="[
-                    password_filled ? 'Fill the password field':'',                        
-                ]"
-                >
-                    <b-input
-                    type="text"
-                    v-model="password"
-                    v-bind="passwordAttrs"
-                    placeholder="Password"
-                    required
-
-                    >
-                    </b-input>
-                </b-field>
-            </b-step-item>
-            <b-button type="submit" @click="submit_creation(user,password,email,date,country,name)">Submit</b-button>
+<!--Buefy Field tied to validation of date field-->
+<b-field 
+    label="Date of birth" 
+    type="is-info" 
+    :message="date_filled ? 'Fill the  date field':''"
+>
+<!--Buefy Datapicker for date field-->
+<b-datepicker
+    v-model="date"
+    v-bind="dateAttrs"
+    placeholder="Choose the date of birth"
+>
+</b-datepicker>
+</b-field>
+<!--Buefy Field tied to validation of country field-->
+<b-field 
+    label="Country" 
+    type="is-info" 
+    :message="country_value ? 'Fill the country field':''"
+>
+<!--Buefy Select for country-->
+<b-select 
+    placeholder="Choose a country" 
+    v-model="country" 
+    v-bind="countryAttrs" 
+    required
+>
+<!--Buefy Option for country-->
+<option
+    v-for="name in countries"
+>
+    {{name.name}} {{name.code}}
+</option>
+</b-select>
+</b-field>
+</b-step-item>
+<!--Another page of the creation page-->
+<b-step-item 
+    step="2" 
+    label="Account" 
+    :clickable="true" 
+    :animated="true"
+>
+<!--Buefy Field for validating username field-->
+<b-field
+    label="Username"
+    type="is-info"
+    :message="[
+                user_filled  ? 'Fill the user field' : '',                        
+                user_registered ? 'User is alredy registered':'',
+              ]"
+>
+<!--Buefy Input for user-->
+<b-input 
+v-model="user" 
+v-bind="userAttrs"
+>
+</b-input>
+</b-field>
+<!--Buefy Field for validating email field-->
+<b-field 
+    label="E-mail"
+    type="is-info"
+    :message="[
+                email_filled ? 'Fill the email field':'',                        
+                email_registered ? 'Email is alredy registered':'',
+              ]"
+>
+<!--Buefy Input for email-->
+<b-input
+    type="mail"
+    v-model="email"
+    v-bind="emailAttrs"
+    placeholder="E-mail"
+>
+</b-input>
+</b-field>
+<!--Buefy Field for password-->
+<b-field 
+    label="Password"
+    type="is-info"
+    :message="password_filled ? 'Fill the password field':''"
+>
+<!--Buefy input for password-->
+<b-input
+    type="text"
+    v-model="password"
+    v-bind="passwordAttrs"
+    placeholder="Password"
+>
+</b-input>
+</b-field>
+</b-step-item>
+<!--Button for submitting data for creation of the account-->
+<b-button 
+    type="submit" 
+    @click="submit_creation(user,password,email,date,country,name)"
+>
+Submit
+</b-button>
 </b-steps>
-<b-button tag="router-link" to="/" type="is-info">
+<!--Button for going back to the login page-->
+<b-button 
+    tag="router-link" 
+    to="/" 
+    type="is-info"
+>
 Go back
 </b-button>
 </div>
 </section>
-
 </template>
 <script lang="ts">
 import { defineComponent } from "vue"; //allows us to define a component from which we can observe or change values on the frontend
 import {  BStepItem,BButton,BInput} from "buefy";//UI components we are using
-import countries from "../assets/countries.json";
+import countries from "../assets/countries.json"; // list of countries which are used in country field
 export default defineComponent({
-
+    //UI Components
     components: {
         BField,
         BInput,
@@ -310,23 +371,20 @@ export default defineComponent({
         const corrected_birthday:Date=birthday ?? new Date("");
         const corrected_country=country ?? "";
         const corrected_name:string=name ?? "";
-        //rewrite this later
-        if (corrected_birthday.toString().length == 0){
-            isDateFilled.value=true;
-        }
-        //also this
-        else if (corrected_country.length == 0){
-            isCountryFilled.value=true;
-        }
+        //verifies data in rust and returns a result from which we can go on with the creation of the account or inform the user about the errors inside of it
         await invoke("verify_data",{password: corrected_password,birthday:corrected_birthday.toString(),country:corrected_country,name:corrected_name}).then(async (_:any)=>{
+            //turns off messages for date and country field
             isDateFilled.value=false;
             isCountryFilled.value=false;
+            //checks if email and username are in the database, its mainly a Result<(),String>
             await invoke("if_verified",{email:corrected_email,username:username}).then(async (_:any)=>{
             await invoke("create_new_account",{username:corrected_username,password:corrected_password,email:corrected_email,birthday:corrected_birthday.toString(),country:corrected_country,name:corrected_name});
             this.$router.push("/")
-        }).catch((error)=>{
+        })//shows a dialog with error from the if_verified function
+        .catch((error)=>{
             this.$buefy.dialog.alert(error.toString());
         });
+        //shows a dialog with error from the verify_data function
     }).catch((error)=>{
     this.$buefy.dialog.alert(error.toString());
     });
@@ -334,6 +392,7 @@ export default defineComponent({
 },
 })
 </script>
+<!--Styles for Buefy types-->
 <style>
 .wrap {
   height: 200px;

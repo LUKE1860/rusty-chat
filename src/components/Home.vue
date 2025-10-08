@@ -10,8 +10,8 @@ import Login from './Login.vue';
 </form>
 </div>
 </template>
+<!--Styles for the body and main-->
 <style lang="scss">
-
 @use 'bulma/sass' with(
 $box-color:red,
 $box-radius:200px 600px,
