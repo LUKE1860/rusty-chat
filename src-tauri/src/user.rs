@@ -5,64 +5,73 @@ mod date;
 use time::Date as TDate;
 use time::UtcDateTime;
 use std::any::Any;
+//Main enum for validation of fields before submission to database
 #[derive (Debug,Clone)]
 enum Data{
     NotFilled(String),
     Filled,
 }
+//Enum used for verification of email and username fields
 #[derive(Debug,Clone)]
 pub enum Search{
     Found,
     NotFound,
 }
+//Enum used in sqlx queries for checking if the given value is in database
 #[derive(sqlx::FromRow,serde::Serialize,Debug)]
 pub struct User{
 username:String,
 password:String,
 }
-//create seperate structs for email and username, fix username
+//Seperate struct for email query
 #[derive(sqlx::FromRow,serde::Serialize,Debug)]
 pub struct Email{
     email:String,
 }
+//Seperate struct for username query
 #[derive(sqlx::FromRow,serde::Serialize,Debug,Clone)]
 pub struct Username{
     username:String,
 }
-
+//Function is used for verification if a given email is already in the database, if its true than the values won't be sent to the database
 pub async fn verify_email(email:String)->Search{
 let server=read_file(".env").unwrap();
 let pool=PgPoolOptions::new().max_connections(1).connect(&server["POSTGRES_DB"]).await.unwrap();
 let found=sqlx::query_as::<_,Email>("SELECT email FROM users WHERE email='' || $1 || ''").bind(email).fetch_all(&pool).await;
 match found.unwrap(){
-    value if value.len()==0 =>return Search::NotFound,
-    value if value.len() > 0=> return Search::Found,
+    value if value.len()==0 =>return Search::NotFound, 
+    value if value.len() > 0=> return Search::Found, // why the value is greater than 0? because sqlx uses bitvec () to store values which are dynamic
     _=>return Search::NotFound,
 }
 }
+//Function is used for verification if a given username is  already in the database, if its true than the values won't be sent to the database
 pub async fn verify_username(username:String)->Search{
     let server=read_file(".env").unwrap();
     let pool=PgPoolOptions::new().max_connections(1).connect(&server["POSTGRES_DB"]).await.unwrap();
     let found=sqlx::query_as::<_,Username>("SELECT username FROM users WHERE username='' || $1 || ''").bind(username).fetch_all(&pool).await;
     match found.unwrap(){
         value if value.len()==0 =>return Search::NotFound,
-        value if value.len() > 0=> return Search::Found,
+        value if value.len() > 0=> return Search::Found, // why the value is greater than 0? because sqlx uses bitvec () to store values which are dynamic
         _=>return Search::NotFound,
 }
 }
-//birthday must be checked on typescript
-//place emit to keep track of changes made to the birthday.
-//expand it with username and email
-//make errors red and made adequate emojis, also choose a 
-#[tauri::command (rename_all = "snake_case")]
-//port it as smaller functions which will work with vee-validate
+//Main function which verifies if the fields beforehand were filled for the submission
+#[tauri::command]
 pub async fn verify_data(password:String,birthday:String,country:String,name:String)->Result<(),String>{
+//here we use Date struct from /user/date.rs to convert a string into TDate
 let actual_birthday=date::Date::from(birthday);
+//current day date, it will be changed in the next fix
 let today=date::Date::from_utc(UtcDateTime::now());
+//checks if password field was filled, thanks to correcting the variables on the frontend
 let checked_password= |password:String|->Data{ if password.len() == 0 {return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
+//checks if name field was filled, thanks to correcting the variables on the frontend
 let checked_name=|name:String|->Data{if name.len() == 0{return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
+//checks if country field was filled, thanks to correcting the variables on the frontend
 let checked_country=|country:String|->Data{ if country.len() == 0 {return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
+//checks if birthday field was filled, thanks to correcting the variables on the frontend
+//function needs to be changed asap
 let checked_birthday=|birthday:date::Date,actual_date:date::Date|->Data{if birthday == actual_date{return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
+//thanks to enum destructurization we can display error on the frontend
 match (checked_password(password),checked_name(name),checked_country(country),checked_birthday(actual_birthday,today)){
     (Data::NotFilled(message),_,_,_)=> return Err(message),
     (_,Data::NotFilled(message),_,_)=> return Err(message),
@@ -71,7 +80,8 @@ match (checked_password(password),checked_name(name),checked_country(country),ch
     (Data::Filled,Data::Filled,Data::Filled,Data::Filled)=> return Ok(()),
 }
 }
-#[tauri::command ]
+#[tauri::command]
+//checks if email and username are registered or not
 pub async fn if_verified(email:String,username:String)->Result<(),String>{
 let verify_email=verify_email(email).await;
 let verify_username=verify_username(username).await;
@@ -82,6 +92,7 @@ match (verify_email,verify_username){
     (Search::Found,Search::Found)=> return Err("Account with this email and username is already registered".to_string()),
 }
 }
+//creates a new user in the database
 pub async fn new_user_create(username:String,password:String,email:String,birthday:String,country:String,name:String)->Result<(),sqlx::Error>{
 let server=read_file(".env")?;
 let pool=PgPoolOptions::new().max_connections(2).connect(&server["POSTGRES_DB"]).await?;
@@ -92,6 +103,7 @@ let _=sqlx::query("INSERT INTO users VALUES ('' || $1 || '','' || $2 || '','' ||
 .bind(name).bind(password).bind(email).bind(sql_date).bind(country).bind(username).execute(&pool).await?;
 Ok(())
 }
+//checks on the login screen, if the username and password are registered
 #[tauri::command]
 pub async fn check_user_login(username:String,password:String)->Result<(),String>{
 let server=read_file(".env").unwrap();
@@ -103,8 +115,10 @@ match found.unwrap(){
     _=>return Ok(()),
 }
 }
+//checks the validity of the name field
 #[tauri::command]
 pub async fn check_name_validity(name:String)->String{
+//through correcting variables on the frontend we can easily detect if someone didn't fill the field
 if name.len()== 0{
  return "Fill the field".to_string();
 }
