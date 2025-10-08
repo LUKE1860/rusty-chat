@@ -1,4 +1,3 @@
-use tauri::{AppHandle, Emitter};
 mod user;
 
 //creates an account from the submit button in the app

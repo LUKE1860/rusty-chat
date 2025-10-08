@@ -41,7 +41,7 @@ impl Date {
         }
         //We split the date into three parts which consist of year,month and date.
         //the positions are inchangeable so we can use index numbers
-        let mut time_vec: Vec<&str> = date.split(' ').collect();
+        let time_vec: Vec<&str> = date.split(' ').collect();
         let year: i32 = time_vec[3].parse::<i32>().unwrap();
         let month: Month = match_month(time_vec[1]);
         let day = time_vec[2].parse::<u8>().unwrap();
@@ -51,6 +51,7 @@ impl Date {
             day: day,
         }
     }
+    //will be removed in next patch.
     //constructs a new instance of Date from a UtcDateTime
     pub fn from_utc(date: UtcDateTime) -> Self {
         //we can't call to_string in parsed date because value is freed
@@ -71,5 +72,8 @@ impl Date {
     //Returns a struct as tuple to easily create Date in user.rs
     pub fn return_as_tuple(self) -> (i32, Month, u8) {
         return (self.year, self.month, self.day);
+    }
+    pub fn return_year(&self)->i32{
+        return self.year;
     }
 }

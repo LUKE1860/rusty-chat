@@ -64,8 +64,6 @@ pub async fn verify_username(username:String)->Search{
 pub async fn verify_data(password:String,birthday:String,country:String,name:String)->Result<(),String>{
 //here we use Date struct from /user/date.rs to convert a string into TDate
 let actual_birthday=date::Date::from(birthday);
-//current day date, it will be changed in the next fix
-let today=date::Date::from_utc(UtcDateTime::now());
 //checks if password field was filled, thanks to correcting the variables on the frontend
 let checked_password= |password:String|->Data{ if password.len() == 0 {return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
 //checks if name field was filled, thanks to correcting the variables on the frontend
@@ -74,9 +72,9 @@ let checked_name=|name:String|->Data{if name.len() == 0{return Data::NotFilled("
 let checked_country=|country:String|->Data{ if country.len() == 0 {return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
 //checks if birthday field was filled, thanks to correcting the variables on the frontend
 //function needs to be changed asap
-let checked_birthday=|birthday:date::Date,actual_date:date::Date|->Data{if birthday == actual_date{return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
+let checked_birthday=|birthday:date::Date|->Data{if birthday.return_year() == 1800 {return Data::NotFilled("Please fill the highlighted fields".to_string())} else {return Data::Filled}};
 //thanks to enum destructurization we can display error on the frontend
-match (checked_password(password),checked_name(name),checked_country(country),checked_birthday(actual_birthday,today)){
+match (checked_password(password),checked_name(name),checked_country(country),checked_birthday(actual_birthday)){
     (Data::NotFilled(message),_,_,_)=> return Err(message),
     (_,Data::NotFilled(message),_,_)=> return Err(message),
     (_,_,Data::NotFilled(message),_)=> return Err(message),

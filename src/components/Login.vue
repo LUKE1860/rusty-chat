@@ -67,7 +67,7 @@ isPasswordFilled.value=false;
     label="Password"
     horizontal
     type="is-info"
-    :message="password_fill ? 'Fill the password field':''"
+    :message="password_filled ? 'Fill the password field':''"
 >
 <!-- Buefy Input tied to password-->
 <b-input

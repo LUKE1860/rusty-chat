@@ -245,7 +245,7 @@ switch (checked_password){
 <b-field 
     label="Country" 
     type="is-info" 
-    :message="country_value ? 'Fill the country field':''"
+    :message="[country_filled ? 'Fill the country field':'']"
 >
 <!--Buefy Select for country-->
 <b-select 
