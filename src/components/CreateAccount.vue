@@ -1,80 +1,103 @@
 <script setup lang="ts">
-import {BField, BSelect, BSteps,BDatepicker} from "buefy";
-import { useForm } from 'vee-validate';
-import { invoke } from "@tauri-apps/api/core";
-import {watch,ref,computed} from 'vue';
-const isName=ref(false);
-const full_name=computed<boolean>(()=>{
-    return isName.value;
+import {BField, BSelect, BSteps,BDatepicker} from "buefy"; // UI components
+import { useForm } from 'vee-validate';//used for validation
+import { invoke } from "@tauri-apps/api/core"; // used for invoking rust function at the frontend
+import {watch,ref,computed} from 'vue'; //used for validating fields
+//Validation value for filled name field
+const isNameFilled=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const name_filled=computed<boolean>(()=>{
+    return isNameFilled.value;
 })
-const isError=ref(false);
-const isFull=ref(false);
-const full_value=computed<boolean>(()=>{
-return isFull.value;
+//Validation value for filled email field
+const isEmailFilled=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const email_filled=computed<boolean>(()=>{
+return isEmailFilled.value;
 });
-const value=computed<boolean>(()=>{
-return isError.value;
+//Validation value for registered email field
+const isEmailRegistered=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const email_registered=computed<boolean>(()=>{
+return isEmailRegistered.value;
 });
-const isDate=ref(false);
-const date_value=computed<boolean>(()=>{
-    return isDate.value;
+//Validation value for filled date field
+const isDateFilled=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const date_filled=computed<boolean>(()=>{
+    return isDateFilled.value;
 })
-const isCountry=ref(false);
-const country_value=computed<boolean>(()=>{
-    return isCountry.value;
+//Validation value for filled country field
+const isCountryFilled=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const country_filled=computed<boolean>(()=>{
+    return isCountryFilled.value;
 })
-const isPassword=ref(false);
-const password_value=computed<boolean>(()=>{
-    return isPassword.value;
+//Validation value for filled password field
+const isPasswordFilled=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const password_filled=computed<boolean>(()=>{
+    return isPasswordFilled.value;
 })
-const isUserEmpty=ref(false);
-const isUserinDatabase=ref(false);
-const empty_user_value=computed<boolean>(()=>{
-    return isUserEmpty.value;
+//Validation value for filled user field
+const isUserFilled=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const user_filled=computed<boolean>(()=>{
+    return isUserFilled.value;
 })
-const database_user_value=computed<boolean>(()=>{
-    return isUserinDatabase.value;
+//Validation value for registered user field
+const isUserRegistered=ref(false);
+//we use computed so we can easily return the value of the ref which is synchronized with it
+const user_registered=computed<boolean>(()=>{
+    return isUserRegistered.value;
 })
-
-
+//defines fields which we use with validation
 const {defineField}=useForm({
 });
-//DefineFields needed for  rules, validateOnModelUpdate and validateOnChange are disabled because they cause the function to run two times
+//defines name field
 const [name,nameAttrs]=defineField('name',{
     validateOnModelUpdate:false,
     validateOnChange:false,
 });
+//defines date field
 const [date,dateAttrs]=defineField('date',{
     validateOnModelUpdate:false,
     validateOnChange:false,
 });
+//defines country field
 const [country,countryAttrs]=defineField('country',{
     validateOnModelUpdate:false,
     validateOnChange:false,
 });
+//defines user field
 const [user,userAttrs] = defineField('user',{
     validateOnModelUpdate:false,
     validateOnChange:true,
 });
+//defines email field
 const[email,emailAttrs]=defineField('email',{
     validateOnModelUpdate:false,
     validateOnChange:false,
 });
+//defines password field
 const [password,passwordAttrs]=defineField('password',{
     validateOnModelUpdate:false,
     validateOnChange:false,
 });
-//watch for field validation
+//watch for when name changes value
 watch(name, async (newName:string|undefined)=>{
+//we handle the case of the value becoming null by converting it into a empty string
 const corrected_name:string=newName ?? "";
+//we check through rust function from the backend if the field is valid or not, the return type is string
 const check_name:string=await invoke("check_name_validity",{name:corrected_name});
+//we  use switch to check what string was returned from the function and change values of validation fields
 switch (check_name){
     case "Field is valid":{
-        isName.value=false;
+        isNameFilled.value=false;
         break;
     }
     case "Fill the field":{
-        isName.value=true;
+        isNameFilled.value=true;
         break;
     }
     default:{
@@ -82,49 +105,52 @@ switch (check_name){
     }
 }
 })
+//watch for when user changes value
 watch(user,async (newUser:string|undefined)=>{
+//we handle the case of the value becoming null by converting it into a empty string
 const corrected_user=newUser ?? "";
-console.log(corrected_user);
+//we check through rust function from the backend if the field is valid or not, the return type is string
 const check_user:string=await invoke("check_user_validity",{user:corrected_user});
-console.log(check_user);
+//we  use switch to check what string was returned from the function and change values of validation fields
 switch (check_user){
     case "Fill the field":{
-        isUserinDatabase.value=false;
-        isUserEmpty.value=true;
+        isUserRegistered.value=false;
+        isUserFilled.value=true;
         break;
     }
     case "This username is not in use":{
-        isUserEmpty.value=false;
-        isUserinDatabase.value=false;
+        isUserFilled.value=false;
+        isUserRegistered.value=false;
         break;
     }
     case "This username is already in use":{
-        isUserEmpty.value=false;
-        isUserinDatabase.value=true;
+        isUserFilled.value=false;
+        isUserRegistered.value=true;
         break;
     }
 }
 })
+//watch for when email changes value
 watch(email,async(newEmail:string|undefined)=>{
+//we handle the case of the value becoming null by converting it into a empty string
 const corrected_email:string=newEmail ?? "";
-console.log("Yeah i worked after clearing");
+//we check through rust function from the backend if the field is valid or not, the return type is string
 const check_email:string=await invoke("check_email_validity",{email:corrected_email});
+//we  use switch to check what string was returned from the function and change values of validation fields
 switch (check_email){
     case "Fill the field":{
-        console.log("Hello")
-        isError.value=true;
-        isFull.value=false;
+        isEmailFilled.value=true;
+        isEmailRegistered.value=false;
         break;
     }
     case "This email is not in use":{
-        console.log("No")
-        isFull.value=false;
-        isError.value=false;
+        isEmailRegistered.value=false;
+        isEmailFilled.value=false;
         break;
     }
     case "This email is already in use":{
-        isError.value=false;
-        isFull.value=true;
+        isEmailRegistered.value=false;
+        isEmailFilled.value=true;
         break;
     }
     default:{
@@ -132,23 +158,25 @@ switch (check_email){
     }
 }
 })
+//watch for when password changes value
 watch(password, async (newPassword:string|undefined)=>{
+//we handle the case of the value becoming null by converting it into a empty string
 const corrected_password=newPassword ?? "";
+//we check through rust function from the backend if the field is valid or not, the return type is string
 const checked_password=await invoke("check_password_validation",{password:corrected_password});
+//we  use switch to check what string was returned from the function and change values of validation fields
 switch (checked_password){
     case "Field is valid":{
-        isPassword.value=false;
+        isPasswordFilled.value=false;
         break;
     }
     case "Fill the field":{
-        isPassword.value=true;
+        isPasswordFilled.value=true;
         break;
     }
 }
 })
-
 </script>
-
 <template>
 <section>
 <div class="main">
@@ -158,7 +186,7 @@ switch (checked_password){
 <b-field 
      label="Name"
      type="is-info"
-    :message="full_name ? 'Fill the name field':''"
+    :message="name_filled ? 'Fill the name field':''"
    >
    <b-input
    type="text"
@@ -170,7 +198,7 @@ switch (checked_password){
 </b-field>
    <!--Switch the icon of calendar-->
    <b-field label="Date of birth" type="is-info" 
-   :message="date_value ? 'Fill the  date field':''"
+   :message="date_filled ? 'Fill the  date field':''"
     >
             <b-datepicker
                 v-model="date"
@@ -196,8 +224,8 @@ switch (checked_password){
             label="Username"
             type="is-info"
             :message="[
-                     empty_user_value  ? 'Fill the user field' : '',                        
-                    database_user_value ? 'User is alredy registered':'',
+                     user_filled  ? 'Fill the user field' : '',                        
+                     user_registered ? 'User is alredy registered':'',
                     ]"
             >
             <b-input v-model="user" 
@@ -209,8 +237,8 @@ switch (checked_password){
                     label="E-mail"
                     type="is-info"
                     :message="[
-                    value ? 'Fill the email field':'',                        
-                    full_value ? 'Email is alredy registered':'',
+                    email_filled ? 'Fill the email field':'',                        
+                    email_registered ? 'Email is alredy registered':'',
                     ]"
                 >
                     <b-input
@@ -227,7 +255,7 @@ switch (checked_password){
                     label="Password"
                     type="is-info"
                     :message="[
-                    password_value ? 'Fill the password field':'',                        
+                    password_filled ? 'Fill the password field':'',                        
                 ]"
                 >
                     <b-input
@@ -251,10 +279,11 @@ Go back
 
 </template>
 <script lang="ts">
-import { defineComponent } from "vue";
-import {  BStepItem,BButton,BInput} from "buefy";
+import { defineComponent } from "vue"; //allows us to define a component from which we can observe or change values on the frontend
+import {  BStepItem,BButton,BInput} from "buefy";//UI components we are using
 import countries from "../assets/countries.json";
 export default defineComponent({
+
     components: {
         BField,
         BInput,
@@ -262,33 +291,36 @@ export default defineComponent({
     },
         data() {
             return {
-                error:null,
-                name:new String(),
-                date:new Date() as Date | null,
-                user:new String(),
-                email:new String(),
-                country:new String(),
-                password:new String(),
+                name:new String(), //value of the name field
+                date:new Date() as Date | null, //Date can be null
+                user:new String(),// value of the user field
+                email:new String(),// value of the email field
+                country:new String(),//value of the country field
+                password:new String(),//value of the password field
             }
         },
     methods:{
-        //do corrections
+    //this function handles submission of data from the fields in the create_account page
+    //if any of these fields are empty or email or username are already registered, then the submission will be canceled 
     async submit_creation(username:string|undefined,password:string|undefined,email:string|undefined,birthday:Date|null,country:string|undefined,name:string|undefined){
+        //list of corrected fields which enable us to easily check if the fields are empty or not
         const corrected_username=username ?? "";
         const corrected_password=password ?? "";
         const corrected_email:string=email ?? "";
         const corrected_birthday:Date=birthday ?? new Date("");
         const corrected_country=country ?? "";
         const corrected_name:string=name ?? "";
+        //rewrite this later
         if (corrected_birthday.toString().length == 0){
-            isDate.value=true;
+            isDateFilled.value=true;
         }
+        //also this
         else if (corrected_country.length == 0){
-            isCountry.value=true;
+            isCountryFilled.value=true;
         }
         await invoke("verify_data",{password: corrected_password,birthday:corrected_birthday.toString(),country:corrected_country,name:corrected_name}).then(async (_:any)=>{
-            isDate.value=false;
-            isCountry.value=false;
+            isDateFilled.value=false;
+            isCountryFilled.value=false;
             await invoke("if_verified",{email:corrected_email,username:username}).then(async (_:any)=>{
             await invoke("create_new_account",{username:corrected_username,password:corrected_password,email:corrected_email,birthday:corrected_birthday.toString(),country:corrected_country,name:corrected_name});
             this.$router.push("/")

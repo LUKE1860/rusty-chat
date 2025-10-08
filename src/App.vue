@@ -2,8 +2,8 @@
 <script setup lang="ts">
 </script>
 <template>
+<!--Router view allows for routing into Home page so this file doesn't have a lot of content-->
 <router-view>
-    
 </router-view>
 
 </template>
